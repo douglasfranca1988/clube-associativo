@@ -1,0 +1,111 @@
+generator client {  
+  provider = "prisma-client-js"  
+}
+
+datasource db {  
+  provider = "postgresql"  
+  url      = env("DATABASE_URL")  
+}
+
+model User {  
+  id           String   @id @default(uuid())  
+  email        String   @unique  
+  passwordHash String  
+  fullName     String?  
+  role         String   @default("staff")  
+  createdAt    DateTime @default(now())  
+  updatedAt    DateTime @updatedAt  
+  // relations  
+  refreshTokens RefreshToken[]  
+  events        Event[]  @relation("user_organizer")  
+}
+
+model RefreshToken {  
+  id        String   @id @default(uuid())  
+  token     String   @unique  
+  user      User     @relation(fields: [userId], references: [id])  
+  userId    String  
+  revoked   Boolean  @default(false)  
+  expiresAt DateTime  
+  createdAt DateTime @default(now())  
+}
+
+model Associate {  
+  id               String     @id @default(uuid())  
+  cpfOrCnpj        String?    @unique  
+  fullName         String  
+  email            String?    
+  phone            String?  
+  address          String?  
+  birthDate        DateTime?  
+  membershipNumber String?    @unique  
+  status           String     @default("active")  
+  joinedAt         DateTime   @default(now())  
+  updatedAt        DateTime   @updatedAt  
+  dependents       Dependent[]  
+  payments         Payment[]  
+  events           Event[]  
+}
+
+model Dependent {  
+  id          String    @id @default(uuid())  
+  associate   Associate @relation(fields: [associateId], references: [id])  
+  associateId String  
+  fullName    String  
+  relationship String?  
+  birthDate   DateTime?  
+  createdAt   DateTime  @default(now())  
+}
+
+model Venue {  
+  id          String   @id @default(uuid())  
+  name        String  
+  description String?  
+  capacity    Int      @default(0)  
+  basePrice   Float    @default(0.0)  
+  createdAt   DateTime @default(now())  
+  events      Event[]  
+}
+
+model EventType {  
+  id    String @id @default(uuid())  
+  key   String @unique  
+  label String  
+  color String @default("#3788d8")  
+  events Event[]  
+}
+
+model Event {  
+  id             String     @id @default(uuid())  
+  title          String  
+  description    String?  
+  eventType      EventType? @relation(fields: [eventTypeId], references: [id])  
+  eventTypeId    String?  
+  venue          Venue?     @relation(fields: [venueId], references: [id])  
+  venueId        String?  
+  organizer      User?      @relation("user_organizer", fields: [organizerId], references: [id])  
+  organizerId    String?  
+  associate      Associate? @relation(fields: [associateId], references: [id])  
+  associateId    String?  
+  startAt        DateTime  
+  endAt          DateTime  
+  durationMinutes Int?  
+  status         String     @default("scheduled")  
+  price          Float      @default(0.0)  
+  createdAt      DateTime @default(now())  
+  updatedAt      DateTime @updatedAt  
+}
+
+model Payment {  
+  id           String    @id @default(uuid())  
+  associate    Associate? @relation(fields: [associateId], references: [id])  
+  associateId  String?  
+  dependent    Dependent? @relation(fields: [dependentId], references: [id])  
+  dependentId  String?  
+  amount       Float  
+  currency     String   @default("BRL")  
+  method       String?  
+  status       String   @default("pending")  
+  reference    String?  
+  createdAt    DateTime @default(now())  
+}
